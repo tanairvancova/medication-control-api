@@ -7,6 +7,9 @@ const app = express();
 const PORT = 3000;
 
 const medicationRoutes = require("./routes/medicationRoutes");
+const apiMedicationRoutes = require("./routes/apiMedicationRoutes");
+const apiScheduleRoutes = require("./routes/apiScheduleRoutes");
+const userRoutes = require('./routes/apiUserRoutes');
 const authRoutes = require("./routes/auth");
 const authMiddleware = require("./middleware/auth");
 
@@ -107,6 +110,9 @@ app.get("/test-error", (req, res, next) => {
 });
 
 app.use("/medications", medicationRoutes);
+app.use("/api/medications", apiMedicationRoutes);
+app.use("/api/schedules", apiScheduleRoutes);
+app.use('/api/users', userRoutes);
 app.use("/auth", authRoutes);
 
 app.get("/profile", authMiddleware, (req, res) => {
