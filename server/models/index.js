@@ -23,4 +23,15 @@ db.Sequelize = Sequelize;
 db.Medication = require('./medication')(sequelize, DataTypes);
 db.User = require('./user')(sequelize, DataTypes);
 
+// Связь пользователя с лекарствами
+db.User.hasMany(db.Medication, {
+    foreignKey: 'userId',
+    as: 'medications'
+});
+
+db.Medication.belongsTo(db.User, {
+    foreignKey: 'userId',
+    as: 'user'
+});
+
 module.exports = db;

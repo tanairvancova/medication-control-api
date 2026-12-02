@@ -3,6 +3,7 @@ require("dotenv").config();
 const http = require("http");
 const express = require("express");
 const cors = require("cors");
+const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
 
 const app = express();
@@ -27,7 +28,6 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = 3000;
-const MEDICATION_ROOM = "medication-updates";
 
 app.set("io", io);
 
@@ -36,17 +36,34 @@ const mongoMedicationRoutes = require("./routes/mongoMedicationRoutes");
 const authRoutes = require("./routes/auth");
 const authMiddleware = require("./middleware/auth");
 
+io.use((socket, next) => {
+    const token = socket.handshake.auth?.token;
+
+    if (!token) {
+        return next(new Error("Authentication required"));
+    }
+
+    try {
+        socket.user = jwt.verify(token, process.env.JWT_SECRET);
+        next();
+    } catch (error) {
+        next(new Error("Invalid token"));
+    }
+});
+
 app.get("/", (req, res) => {
     res.json({
         message: "Medication Control API is running"
     });
 });
 
+
 app.use("/medications", medicationRoutes);
 
 app.use("/mongo/medications", mongoMedicationRoutes);
 
 app.use("/auth", authRoutes);
+
 
 app.get("/profile", authMiddleware, (req, res) => {
     res.json({
@@ -64,22 +81,26 @@ app.use((err, req, res, next) => {
 });
 
 io.on("connection", (socket) => {
-    console.log("User connected:", socket.id);
+    const userId = socket.user.id;
+    const userRoom = `medication-updates-${userId}`;
 
-    socket.join(MEDICATION_ROOM);
+    console.log(`User ${userId} connected:`, socket.id);
 
-    socket.to(MEDICATION_ROOM).emit("user connected", {
+    socket.join(userRoom);
+
+    socket.to(userRoom).emit("user connected", {
         message: "Пользователь подключился"
     });
 
     socket.on("disconnect", () => {
-        console.log("User disconnected:", socket.id);
+        console.log(`User ${userId} disconnected:`, socket.id);
 
-        io.to(MEDICATION_ROOM).emit("user disconnected", {
+        io.to(userRoom).emit("user disconnected", {
             message: "Пользователь отключился"
         });
     });
 });
+
 
 const startServer = async () => {
     try {

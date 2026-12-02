@@ -1,5 +1,11 @@
-import { io } from 'socket.io-client'
+import { io } from 'socket.io-client';
 
 export const socket = io({
-  autoConnect: false,
-})
+    autoConnect: false,
+
+    auth: (callback) => {
+        callback({
+            token: localStorage.getItem('token')
+        });
+    }
+});

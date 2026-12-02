@@ -49,20 +49,42 @@ function App({ onLogout }) {
       const medicationName = data?.medication?.name
 
       if (action && medicationName) {
-        setNotification(`Лекарство «${medicationName}» ${action}`)
+        setNotification(
+          `Лекарство «${medicationName}» ${action}`,
+        )
       } else {
         setNotification('Список лекарств обновлён')
       }
     }
 
+    function handleConnect() {
+      console.log('Socket.IO: соединение установлено')
+    }
+
+    function handleDisconnect(reason) {
+      console.log('Socket.IO: соединение закрыто:', reason)
+    }
+
+    function handleConnectError(error) {
+      console.error('Socket.IO: ошибка подключения:', error.message)
+    }
+
     socket.on('medication changed', handleMedicationChanged)
+    socket.on('connect', handleConnect)
+    socket.on('disconnect', handleDisconnect)
+    socket.on('connect_error', handleConnectError)
+
     socket.connect()
 
     return () => {
       socket.off('medication changed', handleMedicationChanged)
+      socket.off('connect', handleConnect)
+      socket.off('disconnect', handleDisconnect)
+      socket.off('connect_error', handleConnectError)
       socket.disconnect()
     }
   }, [])
+
 
   useEffect(() => {
     if (!notification) {
@@ -76,6 +98,7 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [notification])
 
+  
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedSearch(search.trim())
@@ -84,6 +107,7 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [search])
 
+  
   useEffect(() => {
     let isMounted = true
 
@@ -118,10 +142,12 @@ function App({ onLogout }) {
     }
   }, [debouncedSearch, refreshKey])
 
+
   useEffect(() => {
     document.title = `Мои лекарства (${medications.length})`
   }, [medications.length])
 
+  
   const filteredMedications = medications.filter((medication) => {
     if (filter === 'morning') {
       return medication.time < '12:00'
@@ -134,6 +160,10 @@ function App({ onLogout }) {
     return true
   })
 
+  function showToast(message) {
+    setNotification(message)
+  }
+
   function handleChange(event) {
     const { name, value } = event.target
 
@@ -143,6 +173,7 @@ function App({ onLogout }) {
     }))
   }
 
+  
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -173,12 +204,15 @@ function App({ onLogout }) {
       if (editingId !== null) {
         const id = editingId
         const previousMedications = medications
+        const medicationName = form.name.trim()
 
         const updatedMedication = {
           ...form,
+          name: medicationName,
           id,
         }
 
+       
         setMedications((previous) =>
           previous.map((medication) =>
             medication.id === id
@@ -188,7 +222,10 @@ function App({ onLogout }) {
         )
 
         try {
-          const response = await updateMedication(id, form)
+          const response = await updateMedication(id, {
+            ...form,
+            name: medicationName,
+          })
 
           setMedications((previous) =>
             previous.map((medication) =>
@@ -199,6 +236,7 @@ function App({ onLogout }) {
           )
 
           setLastSaved(new Date().toLocaleTimeString())
+          showToast(`Лекарство «${medicationName}» обновлено`)
           resetForm()
 
           setRefreshKey((previous) => previous + 1)
@@ -212,19 +250,25 @@ function App({ onLogout }) {
         }
       } else {
         const temporaryId = Date.now()
+        const medicationName = form.name.trim()
 
         const temporaryMedication = {
           ...form,
+          name: medicationName,
           id: temporaryId,
         }
 
+        
         setMedications((previous) => [
           ...previous,
           temporaryMedication,
         ])
 
         try {
-          const response = await addMedication(form)
+          const response = await addMedication({
+            ...form,
+            name: medicationName,
+          })
 
           setMedications((previous) =>
             previous.map((medication) =>
@@ -235,6 +279,7 @@ function App({ onLogout }) {
           )
 
           setLastSaved(new Date().toLocaleTimeString())
+          showToast(`Лекарство «${medicationName}» добавлено`)
           resetForm()
 
           setRefreshKey((previous) => previous + 1)
@@ -256,6 +301,7 @@ function App({ onLogout }) {
     }
   }
 
+
   function startEditing(medication) {
     setForm({
       name: medication.name,
@@ -272,7 +318,12 @@ function App({ onLogout }) {
     setShowForm(true)
   }
 
+  
   async function deleteMedication(id) {
+    const medication = medications.find(
+      (item) => item.id === id,
+    )
+
     const confirmed = window.confirm(
       'Вы действительно хотите удалить это лекарство?',
     )
@@ -282,17 +333,20 @@ function App({ onLogout }) {
     }
 
     const previousMedications = medications
+    const medicationName = medication?.name || 'Лекарство'
 
     setDeletingId(id)
 
+    
     setMedications((previous) =>
-      previous.filter((medication) => medication.id !== id),
+      previous.filter((item) => item.id !== id),
     )
 
     try {
       await deleteMedicationFromApi(id)
 
       setLastSaved(new Date().toLocaleTimeString())
+      showToast(`Лекарство «${medicationName}» удалено`)
 
       if (editingId === id) {
         resetForm()
@@ -311,6 +365,7 @@ function App({ onLogout }) {
     }
   }
 
+  
   function resetForm() {
     setForm(emptyForm)
     setEditingId(null)
@@ -333,7 +388,9 @@ function App({ onLogout }) {
         <p>{error}</p>
         <button
           className="primary-button"
-          onClick={() => setRefreshKey((previous) => previous + 1)}
+          onClick={() =>
+            setRefreshKey((previous) => previous + 1)
+          }
         >
           Повторить
         </button>
@@ -344,7 +401,11 @@ function App({ onLogout }) {
   return (
     <main className="app">
       {notification && (
-        <div className="toast-notification" role="status">
+        <div
+          className="toast-notification"
+          role="status"
+          aria-live="polite"
+        >
           <span className="toast-icon">✓</span>
           <span>{notification}</span>
         </div>
@@ -383,9 +444,13 @@ function App({ onLogout }) {
 
       <section className="welcome">
         <div>
-          <p className="eyebrow">ВАШЕ ЗДОРОВЬЕ — ВАШ ПРИОРИТЕТ</p>
+          <p className="eyebrow">
+            ВАШЕ ЗДОРОВЬЕ — ВАШ ПРИОРИТЕТ
+          </p>
           <h2>Не забывайте о важном</h2>
-          <p>Все лекарства и расписание приёма в одном месте.</p>
+          <p>
+            Все лекарства и расписание приёма в одном месте.
+          </p>
         </div>
         <div className="welcome-icon">💊</div>
       </section>
@@ -404,7 +469,9 @@ function App({ onLogout }) {
           <div>
             <p>Уникальных времён</p>
             <strong>
-              {new Set(medications.map((item) => item.time)).size}
+              {new Set(
+                medications.map((item) => item.time),
+              ).size}
             </strong>
           </div>
         </article>
@@ -429,10 +496,12 @@ function App({ onLogout }) {
               </h2>
               <p>Заполните информацию о препарате</p>
             </div>
+
             <button
               className="close-button"
               onClick={resetForm}
               disabled={saving}
+              type="button"
             >
               ✕
             </button>
@@ -445,7 +514,7 @@ function App({ onLogout }) {
           <form onSubmit={handleSubmit}>
             <div className="form-grid">
               <label>
-                Название *
+                Название*
                 <input
                   name="name"
                   value={form.name}
@@ -457,7 +526,7 @@ function App({ onLogout }) {
               </label>
 
               <label>
-                Дозировка *
+                Дозировка*
                 <input
                   name="dosage"
                   value={form.dosage}
@@ -484,7 +553,7 @@ function App({ onLogout }) {
               </label>
 
               <label>
-                Время приёма *
+                Время приёма*
                 <input
                   type="time"
                   name="time"
@@ -496,7 +565,7 @@ function App({ onLogout }) {
               </label>
 
               <label>
-                Дата начала *
+                Дата начала*
                 <input
                   type="date"
                   name="startDate"
@@ -508,7 +577,7 @@ function App({ onLogout }) {
               </label>
 
               <label>
-                Дата окончания *
+                Дата окончания*
                 <input
                   type="date"
                   name="endDate"
@@ -577,12 +646,15 @@ function App({ onLogout }) {
           <div className="filter-buttons">
             <button
               className={
-                filter === 'all' ? 'filter-button active' : 'filter-button'
+                filter === 'all'
+                  ? 'filter-button active'
+                  : 'filter-button'
               }
               onClick={() => setFilter('all')}
             >
               Все
             </button>
+
             <button
               className={
                 filter === 'morning'
@@ -593,6 +665,7 @@ function App({ onLogout }) {
             >
               До 12:00
             </button>
+
             <button
               className={
                 filter === 'evening'
@@ -610,12 +683,17 @@ function App({ onLogout }) {
           <div className="empty-state">
             <div>🔎</div>
             <h3>Лекарства не найдены</h3>
-            <p>Измените поисковый запрос или выберите другой фильтр.</p>
+            <p>
+              Измените поисковый запрос или выберите другой фильтр.
+            </p>
           </div>
         ) : (
           <div className="medication-list">
             {filteredMedications.map((medication) => (
-              <article className="medication-card" key={medication.id}>
+              <article
+                className="medication-card"
+                key={medication.id}
+              >
                 <div className="medication-symbol">💊</div>
 
                 <div className="medication-info">
@@ -629,11 +707,13 @@ function App({ onLogout }) {
                     </p>
                   )}
 
-                  {(medication.startDate || medication.endDate) && (
+                  {(medication.startDate ||
+                    medication.endDate) && (
                     <p className="dates">
                       {medication.startDate || 'Дата не указана'}
                       {' — '}
-                      {medication.endDate || 'без даты окончания'}
+                      {medication.endDate ||
+                        'без даты окончания'}
                     </p>
                   )}
                 </div>
@@ -655,7 +735,9 @@ function App({ onLogout }) {
 
                   <button
                     className="icon-button delete"
-                    onClick={() => deleteMedication(medication.id)}
+                    onClick={() =>
+                      deleteMedication(medication.id)
+                    }
                     disabled={deletingId === medication.id}
                     aria-label={`Удалить ${medication.name}`}
                     title="Удалить"
@@ -670,7 +752,9 @@ function App({ onLogout }) {
       </section>
 
       <footer className="footer">
-        <span>Приложение для контроля приёма лекарств</span>
+        <span>
+          Приложение для контроля приёма лекарств
+        </span>
         <span>
           {lastSaved
             ? `Последнее сохранение: ${lastSaved}`
