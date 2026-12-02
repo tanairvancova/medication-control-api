@@ -4,7 +4,6 @@ const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || '/api'
 });
 
-// Автоматическая передача JWT
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
 
@@ -15,9 +14,9 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// Авторизация
-export const registerUser = (email, password) => {
+export const registerUser = (name, email, password) => {
     return api.post('/auth/register', {
+        name,
         email,
         password
     });
@@ -34,7 +33,6 @@ export const fetchProfile = () => {
     return api.get('/profile');
 };
 
-// Работа с лекарствами
 export const fetchMedications = (search = '') => {
     return api.get('/medications', {
         params: { search }

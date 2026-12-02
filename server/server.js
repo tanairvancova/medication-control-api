@@ -65,11 +65,30 @@ app.use("/mongo/medications", mongoMedicationRoutes);
 app.use("/auth", authRoutes);
 
 
-app.get("/profile", authMiddleware, (req, res) => {
-    res.json({
-        message: "Доступ к профилю разрешён",
-        user: req.user
-    });
+app.get("/profile", authMiddleware, async (req, res) => {
+    try {
+        const user = await db.User.findByPk(req.user.id, {
+            attributes: ['id', 'name', 'email']
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                error: "Пользователь не найден"
+            });
+        }
+
+        return res.json({
+            message: "Доступ к профилю разрешён",
+            user
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            error: "Ошибка получения профиля"
+        });
+    }
 });
 
 app.use((err, req, res, next) => {

@@ -3,19 +3,31 @@ const jwt = require("jsonwebtoken");
 
 const { User } = require("../models");
 
-// Регистрация
+
 const register = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { name, email, password } = req.body;
 
-        // Проверяем, что данные переданы
-        if (!email || !password) {
+        const normalizedName = typeof name === "string"
+            ? name.trim()
+            : "";
+
+        const normalizedEmail = typeof email === "string"
+            ? email.trim().toLowerCase()
+            : "";
+      
+        if (!normalizedName || !normalizedEmail || !password) {
             return res.status(400).json({
-                error: "Email и пароль обязательны"
+                error: "Имя, email и пароль обязательны"
             });
         }
 
-        // Проверяем сложность пароля
+        if (normalizedName.length > 50) {
+            return res.status(400).json({
+                error: "Имя не должно превышать 50 символов"
+            });
+        }
+
         if (
             password.length < 8 ||
             !/[A-Z]/.test(password) ||
@@ -27,10 +39,11 @@ const register = async (req, res) => {
                 error: "Пароль должен содержать минимум 8 символов, заглавную и строчную букву, цифру и специальный символ"
             });
         }
-
-        // Проверяем, существует ли пользователь
+    
         const existingUser = await User.findOne({
-            where: { email }
+            where: {
+                email: normalizedEmail
+            }
         });
 
         if (existingUser) {
@@ -39,19 +52,19 @@ const register = async (req, res) => {
             });
         }
 
-        // Хешируем пароль
         const passwordHash = await bcrypt.hash(password, 10);
 
-        // Создаём пользователя
         const user = await User.create({
-            email,
+            name: normalizedName,
+            email: normalizedEmail,
             passwordHash
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "Пользователь успешно зарегистрирован",
             user: {
                 id: user.id,
+                name: user.name,
                 email: user.email
             }
         });
@@ -59,28 +72,29 @@ const register = async (req, res) => {
     } catch (error) {
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Ошибка сервера"
         });
     }
 };
 
 
-// Авторизация
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Проверяем, что данные переданы
         if (!email || !password) {
             return res.status(400).json({
                 error: "Email и пароль обязательны"
             });
         }
 
-        // Ищем пользователя
+        const normalizedEmail = email.trim().toLowerCase();
+
         const user = await User.findOne({
-            where: { email }
+            where: {
+                email: normalizedEmail
+            }
         });
 
         if (!user) {
@@ -89,7 +103,6 @@ const login = async (req, res) => {
             });
         }
 
-        // Сравниваем пароль с хешем
         const passwordMatch = await bcrypt.compare(
             password,
             user.passwordHash
@@ -101,7 +114,6 @@ const login = async (req, res) => {
             });
         }
 
-        // Создаём JWT-токен
         const token = jwt.sign(
             {
                 id: user.id,
@@ -113,7 +125,7 @@ const login = async (req, res) => {
             }
         );
 
-        res.json({
+        return res.json({
             message: "Авторизация успешна",
             token
         });
@@ -121,7 +133,7 @@ const login = async (req, res) => {
     } catch (error) {
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Ошибка сервера"
         });
     }

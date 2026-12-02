@@ -15,6 +15,7 @@ function Register() {
 
     const navigate = useNavigate();
 
+    const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,6 +28,16 @@ function Register() {
 
         setError('');
 
+        if (!name.trim()) {
+            setError('Введите ваше имя');
+            return;
+        }
+
+        if (name.trim().length > 50) {
+            setError('Имя не должно превышать 50 символов');
+            return;
+        }
+
         if (password !== confirmPassword) {
             setError('Пароли не совпадают');
             return;
@@ -35,7 +46,11 @@ function Register() {
         setSubmitting(true);
 
         try {
-            await registerUser(email.trim(), password);
+            await registerUser(
+                name.trim(),
+                email.trim(),
+                password
+            );
 
             navigate('/login', {
                 replace: true,
@@ -43,6 +58,7 @@ function Register() {
                     message: 'Регистрация успешна. Теперь войдите в аккаунт.'
                 }
             });
+
         } catch (error) {
             setError(
                 error.response?.data?.error ||
@@ -70,6 +86,20 @@ function Register() {
                 <h2>Регистрация</h2>
 
                 <form onSubmit={handleSubmit}>
+
+                    <label htmlFor="name">
+                        Ваше имя
+                    </label>
+
+                    <input
+                        id="name"
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Как к вам обращаться?"
+                        maxLength={50}
+                        required
+                    />
 
                     <label htmlFor="email">
                         Электронная почта
