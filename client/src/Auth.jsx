@@ -34,6 +34,7 @@ function Auth({ onLogin }) {
       }
     } catch (err) {
       setError(
+        err.response?.data?.error ||
         err.response?.data?.message ||
         'Не удалось выполнить запрос. Попробуйте ещё раз.'
       )
