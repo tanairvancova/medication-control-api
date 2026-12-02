@@ -18,7 +18,7 @@ const emptyForm = {
   description: '',
 }
 
-function App() {
+function App({ onLogout }) {
   const [medications, setMedications] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
@@ -34,7 +34,6 @@ function App() {
   const [deletingId, setDeletingId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [notification, setNotification] = useState('')
-
 
   useEffect(() => {
     function handleMedicationChanged(data) {
@@ -65,7 +64,6 @@ function App() {
     }
   }, [])
 
-
   useEffect(() => {
     if (!notification) {
       return
@@ -78,7 +76,6 @@ function App() {
     return () => clearTimeout(timeoutId)
   }, [notification])
 
-
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedSearch(search.trim())
@@ -87,7 +84,6 @@ function App() {
     return () => clearTimeout(timeoutId)
   }, [search])
 
-  
   useEffect(() => {
     let isMounted = true
 
@@ -126,7 +122,6 @@ function App() {
     document.title = `Мои лекарства (${medications.length})`
   }, [medications.length])
 
-  // Локально оставляем только фильтрацию по времени
   const filteredMedications = medications.filter((medication) => {
     if (filter === 'morning') {
       return medication.time < '12:00'
@@ -364,17 +359,26 @@ function App() {
           </div>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={() => {
-            setForm(emptyForm)
-            setEditingId(null)
-            setFormError('')
-            setShowForm(true)
-          }}
-        >
-          + Добавить лекарство
-        </button>
+        <div className="header-actions">
+          <button
+            className="primary-button"
+            onClick={() => {
+              setForm(emptyForm)
+              setEditingId(null)
+              setFormError('')
+              setShowForm(true)
+            }}
+          >
+            + Добавить лекарство
+          </button>
+
+          <button
+            className="secondary-button"
+            onClick={onLogout}
+          >
+            Выйти
+          </button>
+        </div>
       </header>
 
       <section className="welcome">
@@ -618,11 +622,13 @@ function App() {
                   <h3>{medication.name}</h3>
                   <p className="dosage">{medication.dosage}</p>
                   <p>{medication.frequency}</p>
+
                   {medication.description && (
                     <p className="description">
                       {medication.description}
                     </p>
                   )}
+
                   {(medication.startDate || medication.endDate) && (
                     <p className="dates">
                       {medication.startDate || 'Дата не указана'}
@@ -646,6 +652,7 @@ function App() {
                   >
                     ✎
                   </button>
+
                   <button
                     className="icon-button delete"
                     onClick={() => deleteMedication(medication.id)}

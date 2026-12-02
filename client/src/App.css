@@ -34,6 +34,13 @@
   margin-bottom: 30px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .brand {
   gap: 14px;
 }
@@ -77,6 +84,11 @@ button {
 
 button:active {
   transform: scale(0.98);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .primary-button {
@@ -228,6 +240,11 @@ textarea:focus {
   border-radius: 10px;
   background: white;
   color: #62667b;
+}
+
+.secondary-button:hover {
+  background: #f1f2f7;
+  border-color: #cfd1df;
 }
 
 .filter-button.active {
@@ -426,6 +443,7 @@ textarea:focus {
 }
 
 /* Визуальные уведомления Socket.IO */
+
 .toast-notification {
   position: fixed;
   top: 24px;
@@ -481,8 +499,12 @@ textarea:focus {
     flex-direction: column;
   }
 
-  .header .primary-button {
+  .header-actions {
     width: 100%;
+  }
+
+  .header-actions button {
+    flex: 1;
   }
 
   .statistics {
@@ -529,5 +551,13 @@ textarea:focus {
     right: 12px;
     left: 12px;
     min-width: auto;
+  }
+
+  .header-actions {
+    flex-direction: column;
+  }
+
+  .header-actions button {
+    width: 100%;
   }
 }
