@@ -5,7 +5,7 @@ export const socket = io({
 
     auth: (callback) => {
         callback({
-            token: localStorage.getItem('token')
+            token: sessionStorage.getItem('token')
         });
     }
 });

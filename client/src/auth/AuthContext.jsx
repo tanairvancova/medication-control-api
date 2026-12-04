@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
     // Проверка сохранённой авторизации при запуске
     useEffect(() => {
         async function checkAuth() {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
 
             if (!token) {
                 setLoading(false);
@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
                 const response = await fetchProfile();
                 setUser(response.data.user);
             } catch (error) {
-                localStorage.removeItem('token');
+                sessionStorage.removeItem('token');
                 setUser(null);
             } finally {
                 setLoading(false);
@@ -50,14 +50,14 @@ export function AuthProvider({ children }) {
             throw new Error('Сервер не вернул токен авторизации');
         }
 
-        localStorage.setItem('token', token);
+        sessionStorage.setItem('token', token);
 
         try {
             const profileResponse = await fetchProfile();
 
             setUser(profileResponse.data.user);
         } catch (error) {
-            localStorage.removeItem('token');
+            sessionStorage.removeItem('token');
             setUser(null);
             throw error;
         }
@@ -65,7 +65,7 @@ export function AuthProvider({ children }) {
 
     // Выход пользователя
     function logout() {
-        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
         setUser(null);
     }
 
