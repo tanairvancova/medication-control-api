@@ -561,3 +561,47 @@ textarea:focus {
     width: 100%;
   }
 }
+
+.intake-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 130px;
+    padding: 9px 12px;
+    border: 1px solid #e3e7ed;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #475467;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.intake-checkbox:has(input:checked) {
+    background: #ecfdf3;
+    border-color: #a6f4c5;
+    color: #027a48;
+}
+
+.intake-checkbox input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #12b76a;
+    cursor: pointer;
+}
+
+.intake-checkbox input:disabled {
+    cursor: wait;
+}
+
+.intake-checkbox:has(input:disabled) {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+@media (max-width: 650px) {
+    .intake-checkbox {
+        width: fit-content;
+    }
+}

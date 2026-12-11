@@ -5,6 +5,8 @@ import {
   addMedication,
   updateMedication,
   deleteMedication as deleteMedicationFromApi,
+  fetchIntakes,
+  updateIntake,
 } from './api'
 import { socket } from './socket'
 import './App.css'
@@ -17,6 +19,15 @@ const emptyForm = {
   startDate: '',
   endDate: '',
   description: '',
+}
+
+function getLocalDateString() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
 }
 
 function App({ onLogout }) {
@@ -38,6 +49,10 @@ function App({ onLogout }) {
   const [saving, setSaving] = useState(false)
   const [notification, setNotification] = useState('')
 
+  // Отметки о приёме лекарств за сегодняшний день
+  const [todayIntakes, setTodayIntakes] = useState({})
+  const [updatingIntakeId, setUpdatingIntakeId] = useState(null)
+
   useEffect(() => {
     function handleMedicationChanged(data) {
       setRefreshKey((previous) => previous + 1)
@@ -53,7 +68,7 @@ function App({ onLogout }) {
 
       if (action && medicationName) {
         setNotification(
-          `Лекарство «${medicationName}» ${action}`,
+          `Лекарство «${medicationName}» ${action}`
         )
       } else {
         setNotification('Список лекарств обновлён')
@@ -108,6 +123,7 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [search])
 
+  // Загрузка лекарств и отметок о приёме
   useEffect(() => {
     let isMounted = true
 
@@ -116,16 +132,29 @@ function App({ onLogout }) {
       setError('')
 
       try {
-        const response = await fetchMedications(debouncedSearch)
+        const today = getLocalDateString()
+
+        const [medicationsResponse, intakesResponse] = await Promise.all([
+          fetchMedications(debouncedSearch),
+          fetchIntakes(today),
+        ])
 
         if (isMounted) {
-          setMedications(response.data)
+          setMedications(medicationsResponse.data)
+
+          const intakeMap = {}
+
+          intakesResponse.data.forEach((intake) => {
+            intakeMap[intake.medicationId] = intake
+          })
+
+          setTodayIntakes(intakeMap)
         }
       } catch (error) {
         if (isMounted) {
           setError(
             error.response?.data?.message ||
-              'Не удалось загрузить лекарства. Проверьте соединение с сервером.',
+              'Не удалось загрузить лекарства. Проверьте соединение с сервером.'
           )
         }
       } finally {
@@ -158,6 +187,8 @@ function App({ onLogout }) {
     return true
   })
 
+  const today = getLocalDateString()
+
   function showToast(message) {
     setNotification(message)
   }
@@ -169,6 +200,70 @@ function App({ onLogout }) {
       ...previousForm,
       [name]: value,
     }))
+  }
+
+  // Установка или снятие отметки о приёме лекарства
+  async function handleIntakeChange(medication) {
+    if (updatingIntakeId === medication.id) {
+      return
+    }
+
+    const currentIntake = todayIntakes[medication.id]
+    const previousTaken = currentIntake?.taken || false
+    const newTaken = !previousTaken
+
+    setUpdatingIntakeId(medication.id)
+
+    // Оптимистичное обновление интерфейса
+    setTodayIntakes((previous) => ({
+      ...previous,
+      [medication.id]: {
+        ...previous[medication.id],
+        medicationId: medication.id,
+        date: today,
+        taken: newTaken,
+      },
+    }))
+
+    try {
+      const response = await updateIntake(
+        medication.id,
+        today,
+        newTaken
+      )
+
+      // Получаем окончательный статус от сервера
+      setTodayIntakes((previous) => ({
+        ...previous,
+        [medication.id]: response.data,
+      }))
+
+      setLastSaved(new Date().toLocaleTimeString())
+
+      showToast(
+        newTaken
+          ? `Приём лекарства «${medication.name}» отмечен`
+          : `Отметка о приёме «${medication.name}» снята`
+      )
+    } catch (error) {
+      // Возвращаем прежнее состояние, если сервер не сохранил изменение
+      setTodayIntakes((previous) => ({
+        ...previous,
+        [medication.id]: {
+          ...previous[medication.id],
+          medicationId: medication.id,
+          date: today,
+          taken: previousTaken,
+        },
+      }))
+
+      window.alert(
+        error.response?.data?.message ||
+          'Не удалось сохранить отметку о приёме.'
+      )
+    } finally {
+      setUpdatingIntakeId(null)
+    }
   }
 
   async function handleSubmit(event) {
@@ -213,8 +308,8 @@ function App({ onLogout }) {
           previous.map((medication) =>
             medication.id === id
               ? updatedMedication
-              : medication,
-          ),
+              : medication
+          )
         )
 
         try {
@@ -227,8 +322,8 @@ function App({ onLogout }) {
             previous.map((medication) =>
               medication.id === id
                 ? response.data
-                : medication,
-            ),
+                : medication
+            )
           )
 
           setLastSaved(new Date().toLocaleTimeString())
@@ -241,7 +336,7 @@ function App({ onLogout }) {
 
           setFormError(
             error.response?.data?.message ||
-              'Не удалось изменить лекарство. Изменения отменены.',
+              'Не удалось изменить лекарство. Изменения отменены.'
           )
         }
       } else {
@@ -269,8 +364,8 @@ function App({ onLogout }) {
             previous.map((medication) =>
               medication.id === temporaryId
                 ? response.data
-                : medication,
-            ),
+                : medication
+            )
           )
 
           setLastSaved(new Date().toLocaleTimeString())
@@ -281,13 +376,13 @@ function App({ onLogout }) {
         } catch (error) {
           setMedications((previous) =>
             previous.filter(
-              (medication) => medication.id !== temporaryId,
-            ),
+              (medication) => medication.id !== temporaryId
+            )
           )
 
           setFormError(
             error.response?.data?.message ||
-              'Не удалось добавить лекарство. Попробуйте ещё раз.',
+              'Не удалось добавить лекарство. Попробуйте ещё раз.'
           )
         }
       }
@@ -314,11 +409,11 @@ function App({ onLogout }) {
 
   async function deleteMedication(id) {
     const medication = medications.find(
-      (item) => item.id === id,
+      (item) => item.id === id
     )
 
     const confirmed = window.confirm(
-      'Вы действительно хотите удалить это лекарство?',
+      'Вы действительно хотите удалить это лекарство?'
     )
 
     if (!confirmed) {
@@ -331,11 +426,17 @@ function App({ onLogout }) {
     setDeletingId(id)
 
     setMedications((previous) =>
-      previous.filter((item) => item.id !== id),
+      previous.filter((item) => item.id !== id)
     )
 
     try {
       await deleteMedicationFromApi(id)
+
+      setTodayIntakes((previous) => {
+        const updated = { ...previous }
+        delete updated[id]
+        return updated
+      })
 
       setLastSaved(new Date().toLocaleTimeString())
       showToast(`Лекарство «${medicationName}» удалено`)
@@ -350,7 +451,7 @@ function App({ onLogout }) {
 
       window.alert(
         error.response?.data?.message ||
-          'Не удалось удалить лекарство. Список восстановлен.',
+          'Не удалось удалить лекарство. Список восстановлен.'
       )
     } finally {
       setDeletingId(null)
@@ -439,7 +540,7 @@ function App({ onLogout }) {
             ВАШЕ ЗДОРОВЬЕ — ВАШ ПРИОРИТЕТ
           </p>
           <h2>
-            Добро пожаловать, {user?.name || user?.email || 'пользователь'}! 👋
+            Добро пожаловать, {user?.name || user?.email || 'пользователь'}!
           </h2>
           <p>
             Все лекарства и расписание приёма в одном месте.
@@ -463,7 +564,7 @@ function App({ onLogout }) {
             <p>Уникальных времён</p>
             <strong>
               {new Set(
-                medications.map((item) => item.time),
+                medications.map((item) => item.time)
               ).size}
             </strong>
           </div>
@@ -682,64 +783,93 @@ function App({ onLogout }) {
           </div>
         ) : (
           <div className="medication-list">
-            {filteredMedications.map((medication) => (
-              <article
-                className="medication-card"
-                key={medication.id}
-              >
-                <div className="medication-symbol">💊</div>
+            {filteredMedications.map((medication) => {
+              const isActiveToday =
+                today >= medication.startDate &&
+                today <= medication.endDate
 
-                <div className="medication-info">
-                  <h3>{medication.name}</h3>
-                  <p className="dosage">{medication.dosage}</p>
-                  <p>{medication.frequency}</p>
+              const isTaken =
+                todayIntakes[medication.id]?.taken || false
 
-                  {medication.description && (
-                    <p className="description">
-                      {medication.description}
-                    </p>
+              return (
+                <article
+                  className="medication-card"
+                  key={medication.id}
+                >
+                  <div className="medication-symbol">💊</div>
+
+                  <div className="medication-info">
+                    <h3>{medication.name}</h3>
+                    <p className="dosage">{medication.dosage}</p>
+                    <p>{medication.frequency}</p>
+
+                    {medication.description && (
+                      <p className="description">
+                        {medication.description}
+                      </p>
+                    )}
+
+                    {(medication.startDate ||
+                      medication.endDate) && (
+                      <p className="dates">
+                        {medication.startDate
+                          ? new Date(medication.startDate + 'T00:00:00').toLocaleDateString('ru-RU')
+                          : 'Дата не указана'}
+                        {' — '}
+                        {medication.endDate
+                          ? new Date(medication.endDate + 'T00:00:00').toLocaleDateString('ru-RU')
+                          : 'без даты окончания'}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="medication-time">
+                    <span>Время приёма</span>
+                    <strong>{medication.time}</strong>
+                  </div>
+
+                  {isActiveToday && (
+                    <label className="intake-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={isTaken}
+                        onChange={() => handleIntakeChange(medication)}
+                        disabled={updatingIntakeId === medication.id}
+                      />
+
+                      <span>
+                        {updatingIntakeId === medication.id
+                          ? 'Сохранение...'
+                          : isTaken
+                            ? 'Принято'
+                            : 'Отметить приём'}
+                      </span>
+                    </label>
                   )}
 
-                  {(medication.startDate ||
-                    medication.endDate) && (
-                    <p className="dates">
-                      {medication.startDate || 'Дата не указана'}
-                      {' — '}
-                      {medication.endDate ||
-                        'без даты окончания'}
-                    </p>
-                  )}
-                </div>
+                  <div className="card-actions">
+                    <button
+                      className="icon-button edit"
+                      onClick={() => startEditing(medication)}
+                      aria-label={`Редактировать ${medication.name}`}
+                      title="Редактировать"
+                    >
+                      ✎
+                    </button>
 
-                <div className="medication-time">
-                  <span>Время приёма</span>
-                  <strong>{medication.time}</strong>
-                </div>
-
-                <div className="card-actions">
-                  <button
-                    className="icon-button edit"
-                    onClick={() => startEditing(medication)}
-                    aria-label={`Редактировать ${medication.name}`}
-                    title="Редактировать"
-                  >
-                    ✎
-                  </button>
-
-                  <button
-                    className="icon-button delete"
-                    onClick={() =>
-                      deleteMedication(medication.id)
-                    }
-                    disabled={deletingId === medication.id}
-                    aria-label={`Удалить ${medication.name}`}
-                    title="Удалить"
-                  >
-                    {deletingId === medication.id ? '…' : '🗑'}
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <button
+                      className="icon-button delete"
+                      onClick={() => deleteMedication(medication.id)}
+                      disabled={deletingId === medication.id}
+                      aria-label={`Удалить ${medication.name}`}
+                      title="Удалить"
+                    >
+                      {deletingId === medication.id ? '…' : '🗑'}
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         )}
       </section>

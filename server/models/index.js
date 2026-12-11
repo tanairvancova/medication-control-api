@@ -22,6 +22,10 @@ db.Sequelize = Sequelize;
 
 db.Medication = require('./medication')(sequelize, DataTypes);
 db.User = require('./user')(sequelize, DataTypes);
+db.MedicationIntake = require('./medicationIntake')(
+    sequelize,
+    DataTypes
+);
 
 // Связь пользователя с лекарствами
 db.User.hasMany(db.Medication, {
@@ -30,6 +34,30 @@ db.User.hasMany(db.Medication, {
 });
 
 db.Medication.belongsTo(db.User, {
+    foreignKey: 'userId',
+    as: 'user'
+});
+
+// Связь лекарства с отметками о приёме
+db.Medication.hasMany(db.MedicationIntake, {
+    foreignKey: 'medicationId',
+    as: 'intakes',
+    onDelete: 'CASCADE'
+});
+
+db.MedicationIntake.belongsTo(db.Medication, {
+    foreignKey: 'medicationId',
+    as: 'medication'
+});
+
+// Связь пользователя с отметками о приёме
+db.User.hasMany(db.MedicationIntake, {
+    foreignKey: 'userId',
+    as: 'medicationIntakes',
+    onDelete: 'CASCADE'
+});
+
+db.MedicationIntake.belongsTo(db.User, {
     foreignKey: 'userId',
     as: 'user'
 });

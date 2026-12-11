@@ -34,6 +34,7 @@ app.set("io", io);
 const medicationRoutes = require("./routes/medicationRoutes");
 const mongoMedicationRoutes = require("./routes/mongoMedicationRoutes");
 const authRoutes = require("./routes/auth");
+const intakeRoutes = require("./routes/intakeRoutes");
 const authMiddleware = require("./middleware/auth");
 
 io.use((socket, next) => {
@@ -59,6 +60,8 @@ app.get("/", (req, res) => {
 
 
 app.use("/medications", medicationRoutes);
+
+app.use("/intakes", intakeRoutes);
 
 app.use("/mongo/medications", mongoMedicationRoutes);
 
