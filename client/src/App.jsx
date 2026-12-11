@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from './auth/AuthContext'
 import {
   fetchMedications,
   addMedication,
@@ -19,6 +20,8 @@ const emptyForm = {
 }
 
 function App({ onLogout }) {
+  const { user } = useAuth()
+
   const [medications, setMedications] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
@@ -85,7 +88,6 @@ function App({ onLogout }) {
     }
   }, [])
 
-
   useEffect(() => {
     if (!notification) {
       return
@@ -98,7 +100,6 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [notification])
 
-  
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedSearch(search.trim())
@@ -107,7 +108,6 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [search])
 
-  
   useEffect(() => {
     let isMounted = true
 
@@ -142,12 +142,10 @@ function App({ onLogout }) {
     }
   }, [debouncedSearch, refreshKey])
 
-
   useEffect(() => {
     document.title = `Мои лекарства (${medications.length})`
   }, [medications.length])
 
-  
   const filteredMedications = medications.filter((medication) => {
     if (filter === 'morning') {
       return medication.time < '12:00'
@@ -173,7 +171,6 @@ function App({ onLogout }) {
     }))
   }
 
-  
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -212,7 +209,6 @@ function App({ onLogout }) {
           id,
         }
 
-       
         setMedications((previous) =>
           previous.map((medication) =>
             medication.id === id
@@ -258,7 +254,6 @@ function App({ onLogout }) {
           id: temporaryId,
         }
 
-        
         setMedications((previous) => [
           ...previous,
           temporaryMedication,
@@ -301,7 +296,6 @@ function App({ onLogout }) {
     }
   }
 
-
   function startEditing(medication) {
     setForm({
       name: medication.name,
@@ -318,7 +312,6 @@ function App({ onLogout }) {
     setShowForm(true)
   }
 
-  
   async function deleteMedication(id) {
     const medication = medications.find(
       (item) => item.id === id,
@@ -337,7 +330,6 @@ function App({ onLogout }) {
 
     setDeletingId(id)
 
-    
     setMedications((previous) =>
       previous.filter((item) => item.id !== id),
     )
@@ -365,7 +357,6 @@ function App({ onLogout }) {
     }
   }
 
-  
   function resetForm() {
     setForm(emptyForm)
     setEditingId(null)
@@ -447,7 +438,9 @@ function App({ onLogout }) {
           <p className="eyebrow">
             ВАШЕ ЗДОРОВЬЕ — ВАШ ПРИОРИТЕТ
           </p>
-          <h2>Не забывайте о важном</h2>
+          <h2>
+            Добро пожаловать, {user?.name || user?.email || 'пользователь'}! 👋
+          </h2>
           <p>
             Все лекарства и расписание приёма в одном месте.
           </p>
