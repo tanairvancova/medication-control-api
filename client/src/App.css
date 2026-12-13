@@ -317,6 +317,7 @@ textarea:focus {
   display: grid;
   gap: 5px;
   min-width: 105px;
+  flex-shrink: 0;
   text-align: center;
 }
 
@@ -442,7 +443,6 @@ textarea:focus {
   }
 }
 
-/* Визуальные уведомления Socket.IO */
 
 .toast-notification {
   position: fixed;
@@ -562,10 +562,38 @@ textarea:focus {
   }
 }
 
+/* Одинаковое расположение статуса приёма */
+
+.intake-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 154px;
+}
+
+.expired-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 154px;
+  min-height: 38px;
+  padding: 9px 10px;
+  border: 1px solid #e3e7ed;
+  border-radius: 10px;
+  background: #f5f6f8;
+  color: #85899a;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .intake-checkbox {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 9px;
+    box-sizing: border-box;
+    width: 154px;
     min-width: 130px;
     padding: 9px 12px;
     border: 1px solid #e3e7ed;

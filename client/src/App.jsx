@@ -49,7 +49,6 @@ function App({ onLogout }) {
   const [saving, setSaving] = useState(false)
   const [notification, setNotification] = useState('')
 
-  // Отметки о приёме лекарств за сегодняшний день
   const [todayIntakes, setTodayIntakes] = useState({})
   const [updatingIntakeId, setUpdatingIntakeId] = useState(null)
 
@@ -123,7 +122,6 @@ function App({ onLogout }) {
     return () => clearTimeout(timeoutId)
   }, [search])
 
-  // Загрузка лекарств и отметок о приёме
   useEffect(() => {
     let isMounted = true
 
@@ -202,7 +200,6 @@ function App({ onLogout }) {
     }))
   }
 
-  // Установка или снятие отметки о приёме лекарства
   async function handleIntakeChange(medication) {
     if (updatingIntakeId === medication.id) {
       return
@@ -214,7 +211,6 @@ function App({ onLogout }) {
 
     setUpdatingIntakeId(medication.id)
 
-    // Оптимистичное обновление интерфейса
     setTodayIntakes((previous) => ({
       ...previous,
       [medication.id]: {
@@ -232,7 +228,6 @@ function App({ onLogout }) {
         newTaken
       )
 
-      // Получаем окончательный статус от сервера
       setTodayIntakes((previous) => ({
         ...previous,
         [medication.id]: response.data,
@@ -246,7 +241,6 @@ function App({ onLogout }) {
           : `Отметка о приёме «${medication.name}» снята`
       )
     } catch (error) {
-      // Возвращаем прежнее состояние, если сервер не сохранил изменение
       setTodayIntakes((previous) => ({
         ...previous,
         [medication.id]: {
@@ -828,24 +822,30 @@ function App({ onLogout }) {
                     <strong>{medication.time}</strong>
                   </div>
 
-                  {isActiveToday && (
-                    <label className="intake-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={isTaken}
-                        onChange={() => handleIntakeChange(medication)}
-                        disabled={updatingIntakeId === medication.id}
-                      />
+                  <div className="intake-slot">
+                    {isActiveToday ? (
+                      <label className="intake-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={isTaken}
+                          onChange={() => handleIntakeChange(medication)}
+                          disabled={updatingIntakeId === medication.id}
+                        />
 
-                      <span>
-                        {updatingIntakeId === medication.id
-                          ? 'Сохранение...'
-                          : isTaken
-                            ? 'Принято'
-                            : 'Отметить приём'}
+                        <span>
+                          {updatingIntakeId === medication.id
+                            ? 'Сохранение...'
+                            : isTaken
+                              ? 'Принято'
+                              : 'Отметить приём'}
+                        </span>
+                      </label>
+                    ) : (
+                      <span className="expired-status">
+                        Курс завершён
                       </span>
-                    </label>
-                  )}
+                    )}
+                  </div>
 
                   <div className="card-actions">
                     <button
