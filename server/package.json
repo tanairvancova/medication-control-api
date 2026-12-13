@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "migrate": "sequelize-cli db:migrate --config config/config.js --migrations-path migrations"
   },
   "keywords": [],
   "author": "",

@@ -1,11 +1,14 @@
 import { io } from 'socket.io-client';
 
-export const socket = io({
-    autoConnect: false,
+export const socket = io(
+    import.meta.env.VITE_SOCKET_URL || undefined,
+    {
+        autoConnect: false,
 
-    auth: (callback) => {
-        callback({
-            token: sessionStorage.getItem('token')
-        });
+        auth: (callback) => {
+            callback({
+                token: sessionStorage.getItem('token')
+            });
+        }
     }
-});
+);
